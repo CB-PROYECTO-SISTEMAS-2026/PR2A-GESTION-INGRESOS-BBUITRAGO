@@ -1,0 +1,58 @@
+# Blueprint de Render para el backend de EvenTix (NestJS + Prisma).
+# Los secretos NO van aquí: se piden en el panel de Render al crear el Blueprint (sync: false).
+# El certificado de Aiven se sube como "Secret File" llamado ca.pem → queda en /etc/secrets/ca.pem,
+# así que en DATABASE_URL usar  ...?sslaccept=strict&sslcert=/etc/secrets/ca.pem
+services:
+  - type: web
+    name: eventix-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    region: oregon
+    buildCommand: npm ci && npm run build
+    startCommand: node dist/main.js
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRES_IN
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: APP_TIMEZONE
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_FOLDER
+        sync: false
+      - key: MAIL_HOST
+        sync: false
+      - key: MAIL_PORT
+        sync: false
+      - key: MAIL_SECURE
+        sync: false
+      - key: MAIL_USER
+        sync: false
+      - key: MAIL_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: IDENTITY_HMAC_CURRENT_VERSION
+        sync: false
+      - key: IDENTITY_HMAC_SECRET_V1
+        sync: false
+      - key: SUFFIX_HMAC_CURRENT_VERSION
+        sync: false
+      - key: SUFFIX_HMAC_SECRET_V1
+        sync: false
