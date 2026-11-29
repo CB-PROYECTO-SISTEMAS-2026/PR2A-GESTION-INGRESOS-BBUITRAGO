@@ -31,8 +31,8 @@ export class AceptarAsignacionDto {
   @IsOptional()
   @IsString()
   @Transform(trimString)
-  @MinLength(20)
-  @MaxLength(200)
+  @MinLength(20, { message: 'El enlace no es válido o está incompleto. Ábrelo de nuevo desde el correo.' })
+  @MaxLength(200, { message: 'El enlace no es válido o está incompleto. Ábrelo de nuevo desde el correo.' })
   token?: string;
 }
 
@@ -49,7 +49,7 @@ export class ConfigTransferenciaEventoDto {
 export class TokenParamDto {
   @IsString()
   @IsNotEmpty()
-  @MinLength(20)
-  @MaxLength(200)
+  @MinLength(20, { message: 'El enlace no es válido o está incompleto. Ábrelo de nuevo desde el correo.' })
+  @MaxLength(200, { message: 'El enlace no es válido o está incompleto. Ábrelo de nuevo desde el correo.' })
   token: string;
 }

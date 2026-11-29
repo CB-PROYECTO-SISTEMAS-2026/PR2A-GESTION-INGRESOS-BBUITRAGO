@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import basicSsl from '@vitejs/plugin-basic-ssl'
 
 const hostsApiLocales = new Set(['localhost', '127.0.0.1', '[::1]'])
 
@@ -27,12 +28,15 @@ function esHostDev(host = '') {
 
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), ['EVENTIX_PRESENTACION', 'VITE_API_URL'])
-  const cuentas = command === 'serve' && mode === 'development'
+  // `npm run dev:movil`: igual que `npm run dev` pero con HTTPS (certificado autofirmado), para que
+  // los celulares en la misma red puedan usar la cámara (los navegadores solo la permiten en HTTPS).
+  const movil = mode === 'movil'
+  const cuentas = command === 'serve' && (mode === 'development' || movil)
     ? JSON.parse(env.EVENTIX_PRESENTACION || '[]')
     : []
 
   return {
-    plugins: [react(), tailwindcss(), {
+    plugins: [react(), tailwindcss(), ...(movil ? [basicSsl()] : []), {
       name: 'acceso-presentacion-local',
       apply: 'serve',
       configureServer(server) {

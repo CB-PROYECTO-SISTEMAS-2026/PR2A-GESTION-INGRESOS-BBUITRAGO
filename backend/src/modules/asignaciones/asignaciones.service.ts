@@ -203,6 +203,7 @@ export class AsignacionesService {
         remitenteId: true,
         entradaId: true,
         estado: true,
+        tipo: true,
         entrada: { select: { compra: { select: { usuarioId: true } } } },
       },
     });
@@ -224,9 +225,16 @@ export class AsignacionesService {
           tokenHash: null,
         },
       });
+      // Una transferencia cancelada deja la entrada con su titular actual (igual que al rechazarla);
+      // solo una invitación a un titular nuevo vuelve a quedar sin asignar.
       await tx.entrada.update({
         where: { id: row.entradaId },
-        data: { titularEstado: TitularAsignacionEstado.SIN_ASIGNAR },
+        data: {
+          titularEstado:
+            row.tipo === AsignacionEntradaTipo.TRANSFERENCIA
+              ? TitularAsignacionEstado.ASIGNADA
+              : TitularAsignacionEstado.SIN_ASIGNAR,
+        },
       });
     });
     return { mensaje: 'Invitación cancelada.' };
@@ -577,6 +585,10 @@ export class AsignacionesService {
   }
 
   async previewPorToken(token: string) {
+    // Enlace incompleto (sin ?token=): mismo mensaje que un token inválido, no un error 500.
+    if (typeof token !== 'string' || !token.trim()) {
+      throw new NotFoundException('La invitación no es válida o ya fue utilizada.');
+    }
     const tokenHash = hashToken(token);
     const row = await this.prisma.asignacionEntrada.findUnique({
       where: { tokenHash },
@@ -748,13 +760,41 @@ export class AsignacionesService {
   }
 
   private async expirarVencidas(email: string) {
-    await this.prisma.asignacionEntrada.updateMany({
+    const vencidas = await this.prisma.asignacionEntrada.findMany({
       where: {
         destinatarioEmail: email,
         estado: AsignacionEntradaEstado.PENDIENTE,
         expiresAt: { lt: new Date() },
       },
-      data: { estado: AsignacionEntradaEstado.EXPIRADA, tokenHash: null },
+      select: { id: true, entradaId: true, tipo: true },
+    });
+    if (!vencidas.length) return;
+    await this.prisma.$transaction(async (tx) => {
+      await tx.asignacionEntrada.updateMany({
+        where: {
+          id: { in: vencidas.map((v) => v.id) },
+          estado: AsignacionEntradaEstado.PENDIENTE,
+        },
+        data: { estado: AsignacionEntradaEstado.EXPIRADA, tokenHash: null },
+      });
+      // La entrada deja de estar "pendiente": una transferencia vencida vuelve a su titular y una
+      // invitación vencida queda sin asignar (igual que al cancelar o rechazar).
+      for (const tipo of [AsignacionEntradaTipo.TRANSFERENCIA, AsignacionEntradaTipo.INVITACION]) {
+        const ids = vencidas.filter((v) => v.tipo === tipo).map((v) => v.entradaId);
+        if (!ids.length) continue;
+        await tx.entrada.updateMany({
+          where: {
+            id: { in: ids },
+            titularEstado: TitularAsignacionEstado.INVITACION_PENDIENTE,
+          },
+          data: {
+            titularEstado:
+              tipo === AsignacionEntradaTipo.TRANSFERENCIA
+                ? TitularAsignacionEstado.ASIGNADA
+                : TitularAsignacionEstado.SIN_ASIGNAR,
+          },
+        });
+      }
     });
   }
 

@@ -232,7 +232,13 @@ export default function Reportes({ admin = false }) {
           <Tabla
             titulo="Movimientos completados"
             columnas={['Tipo', 'Cantidad', 'Total']}
-            filas={data.movimientos.map((m) => [tipoMovimientoLabel(m.tipo), m.cantidad, formatBs(m.total)])}
+            filas={data.movimientos.map((m) =>
+              // Los AJUSTE son la constancia de recargas anuladas: esas recargas ya no suman en
+              // "Recarga", así que se aclaran para no restarlas dos veces.
+              m.tipo === 'AJUSTE'
+                ? ['Anulaciones de recarga (ya descontadas)', m.cantidad, formatBs(Math.abs(Number(m.total)))]
+                : [tipoMovimientoLabel(m.tipo), m.cantidad, formatBs(m.total)],
+            )}
           />
           <Tabla
             titulo="Actividad por operador"

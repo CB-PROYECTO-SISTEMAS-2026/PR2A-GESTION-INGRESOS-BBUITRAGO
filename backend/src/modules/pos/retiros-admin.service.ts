@@ -6,7 +6,13 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../../common/storage/storage.service';
+import { IdentidadService } from '../identidad/identidad.service';
 import { money, nombreCompleto } from './pos-helpers';
+
+/** Últimos 4 caracteres del documento escrito en caja (sin espacios, puntos ni guiones). */
+function sufijoDocumento(documento: string) {
+  return documento.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(-4);
+}
 
 /** Estados de RetiroGanancias (la columna es texto libre en el schema). */
 export const RETIRO_ESTADOS = [
@@ -33,6 +39,7 @@ export class RetirosAdminService {
   constructor(
     private prisma: PrismaService,
     private storage: StorageService,
+    private identidad: IdentidadService,
   ) {}
 
   async listar(estado?: RetiroEstado) {
@@ -132,10 +139,32 @@ export class RetirosAdminService {
     const alcance = this.alcanceCaja(operadorId);
     const actual = await this.prisma.retiroGanancias.findFirst({
       where: { id, ...alcance },
-      select: { estado: true, pagadoPorId: true, negocio: { select: { dueno: { select: { documento: true } } } } },
+      select: {
+        estado: true,
+        pagadoPorId: true,
+        negocio: {
+          select: {
+            dueno: {
+              select: { identidad: { select: { suffixHmac: true, suffixKeyVersion: true } } },
+            },
+          },
+        },
+      },
     });
     if (!actual) throw new NotFoundException('Retiro no encontrado');
-    if (typeof documento !== 'string' || !documento.trim() || documento.trim() !== actual.negocio.dueno.documento)
+    // Usuario.documento solo guarda una máscara (****1234): el documento que se escribe en caja se
+    // verifica con la huella de sus últimos 4 caracteres, como en el control de acceso.
+    const identidad = actual.negocio.dueno.identidad;
+    if (!identidad) {
+      throw new BadRequestException(
+        'El dueño del negocio no tiene su identidad registrada. Debe registrarla en su perfil antes de cobrar el retiro.',
+      );
+    }
+    const sufijo = typeof documento === 'string' ? sufijoDocumento(documento) : '';
+    if (
+      sufijo.length !== 4 ||
+      !this.identidad.verificarSufijoAlmacenado(sufijo, identidad.suffixHmac, identidad.suffixKeyVersion)
+    )
       throw new BadRequestException('El documento no coincide con el titular del negocio.');
     if (actual.estado === 'PAGADO' && actual.pagadoPorId === operadorId) return { ...(await this.detalle(id)), repetido: true };
     if (actual.estado !== 'APROBADO') {

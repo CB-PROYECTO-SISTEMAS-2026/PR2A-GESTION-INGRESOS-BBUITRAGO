@@ -74,8 +74,8 @@ export class ListInvitacionesQuery {
 
 export class TokenDto {
   @IsString()
-  @MinLength(20)
-  @MaxLength(200)
+  @MinLength(20, { message: 'El enlace no es válido o está incompleto. Ábrelo de nuevo desde el correo.' })
+  @MaxLength(200, { message: 'El enlace no es válido o está incompleto. Ábrelo de nuevo desde el correo.' })
   token: string;
 }
 

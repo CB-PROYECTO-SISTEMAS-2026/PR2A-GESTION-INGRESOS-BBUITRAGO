@@ -66,7 +66,7 @@ function RouteSvg({ path, variant, className }) {
         className="ev-ex-svg"
         viewBox={path.viewBox}
         width="100%"
-        height="auto"
+        style={{ height: 'auto' }}
         aria-hidden="true"
       >
         <path className={`ev-ex-stroke ev-ex-stroke--${variant}`} d={path.d} />
@@ -83,7 +83,7 @@ function Hole({ align }) {
 
   return (
     <div className={`ev-ex-hole ev-ex-hole--${align}`} aria-hidden="true">
-      <svg viewBox="0 0 33 38" width="100%" height="auto">
+      <svg viewBox="0 0 33 38" width="100%" style={{ height: 'auto' }}>
         <ellipse className="ev-ex-hole-shadow" cx={shadowCx} cy="34.5" rx="12.5" ry="3.5" />
         <ellipse
           cx={cx}

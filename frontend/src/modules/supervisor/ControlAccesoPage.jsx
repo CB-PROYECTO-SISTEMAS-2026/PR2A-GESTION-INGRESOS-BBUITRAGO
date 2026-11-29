@@ -165,6 +165,12 @@ export default function ControlAccesoPage() {
       setResultado(data)
       setFoto(null)
       setDocumentSuffix('')
+      // Salida con foto del primer ingreso: se muestra la foto y el supervisor confirma que es la
+      // misma persona antes de registrarla (el backend exige fotoVerificada).
+      if (data.estado === 'VALIDO' && sentido === 'SALIDA' && data.fotoIngreso) {
+        setPaso('foto')
+        return
+      }
       if (data.estado === 'VALIDO' && sentido === 'SALIDA') {
         const registrado = await registrarAcceso({ eventoId, codigo: texto, sentido: 'SALIDA' })
         setAforo(registrado.data.aforo)
@@ -226,20 +232,22 @@ export default function ControlAccesoPage() {
 
   const completarIngreso = async () => {
     if (resultado?.requiereFoto && !foto) return
+    const esSalida = sentido === 'SALIDA'
     setRegistrando(true)
     try {
       const { data } = await registrarAcceso({
         eventoId,
         codigo,
-        sentido: 'ENTRADA',
-        foto: resultado.requiereFoto ? foto : null,
+        sentido: esSalida ? 'SALIDA' : 'ENTRADA',
+        foto: !esSalida && resultado.requiereFoto ? foto : null,
         fotoVerificada: Boolean(resultado.fotoIngreso),
-        documentSuffix: documentSuffix.trim(),
+        // Los 4 dígitos del documento solo se piden al entrar.
+        documentSuffix: esSalida ? undefined : documentSuffix.trim(),
       })
       setAforo(data.aforo)
       mostrarAviso({
         tono: 'success',
-        titulo: 'Acceso validado',
+        titulo: esSalida ? 'Salida registrada' : 'Acceso validado',
         ...fichaPersona(resultado, codigo),
       })
     } catch (err) {
@@ -252,7 +260,7 @@ export default function ControlAccesoPage() {
   const rechazarFoto = async () => {
     setRegistrando(true)
     try {
-      await rechazarAcceso({ eventoId, codigo, sentido: 'ENTRADA' })
+      await rechazarAcceso({ eventoId, codigo, sentido })
       mostrarAviso({
         tono: 'danger',
         titulo: 'No es la misma persona',

@@ -356,11 +356,16 @@ export default function CompraEntradasModal({ open, onClose, eventoId }) {
                         const fecha = fechaById.get(fechaId)
                         const key = lineaKey(c.id, fechaId)
                         const actual = cantidades[key] || 0
+                        // Lo que aún se puede sumar en esta línea: el cupo del día y el espacio que
+                        // queda hasta el máximo por compra (6) contando todas las líneas.
                         const max =
                           actual +
-                          Math.min(
-                            Math.max(0, disponiblesDia(c, fechaId) - actual),
-                            maxEntradas - (totalSeleccionadas - actual),
+                          Math.max(
+                            0,
+                            Math.min(
+                              disponiblesDia(c, fechaId) - actual,
+                              maxEntradas - totalSeleccionadas,
+                            ),
                           )
                         return (
                           <div
