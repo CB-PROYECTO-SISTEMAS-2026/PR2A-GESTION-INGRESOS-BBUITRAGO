@@ -5,18 +5,11 @@ import { IconChevronRight, IconWallet } from '../../components/ui/icons'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { useAuth } from '../../context/AuthContext'
 import { eventImage, formatBs, formatDateTime, formatDay, formatDayRange, getErrorMessage } from '../../utils/format'
-import { MOMENTO_EVENTO } from '../../utils/movimientos'
-
-/** Plazo para pedir la devolución del saldo que sobró (30 días desde el fin del evento). */
-function plazoTexto(plazo) {
-  if (!plazo) return 'Evento finalizado con saldo pendiente'
-  if (plazo.vencido) return `El plazo para retirar este saldo venció el ${formatDay(plazo.fechaLimite)}`
-  return `Puedes pedir la devolución de este saldo hasta el ${formatDay(plazo.fechaLimite)}`
-}
+import { MOMENTO_EVENTO, plazoTexto } from '../../utils/movimientos'
 
 function saldoNota(s) {
   if (s.momento === 'FINALIZADO') {
-    return Number(s.saldo) > 0 ? plazoTexto(s.plazoRetiro) : 'Sin saldo pendiente'
+    return Number(s.saldo) > 0 ? plazoTexto(s.plazoRetiro, formatDay) : 'Sin saldo pendiente'
   }
   return 'Saldo disponible solo dentro de este evento'
 }
@@ -107,7 +100,7 @@ function SaldoCard({ saldo: s }) {
 }
 
 /**
- * HU-020 (cliente): saldo en cada evento (Figma: Mi Manilla → Mis saldos). Cada saldo pertenece
+ * HU-020 / HU-038 (cliente): saldo en cada evento (Figma: Mi Manilla → Mis saldos). Cada saldo pertenece
  * solo a su evento: no se combina ni se transfiere.
  */
 export default function MiManillaPage() {
@@ -201,6 +194,16 @@ export default function MiManillaPage() {
                   </div>
                 </dl>
               </div>
+            )}
+
+            {saldos.length > 0 && (
+              <Link
+                to="/mi-manilla/movimientos"
+                className="inline-flex items-center gap-1 justify-self-end text-sm font-semibold text-primary hover:underline"
+              >
+                Ver todos mis movimientos
+                <IconChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
             )}
 
             {saldos.map((s) => (

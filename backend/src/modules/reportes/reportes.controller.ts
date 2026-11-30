@@ -73,14 +73,15 @@ export class ReportesController {
   @Get('global')
   @Roles('ADMIN')
   global() {
-    return this.reportes.resumen();
+    return this.reportes.resumen(undefined, true);
   }
   @Get('evento/:id')
   @Roles('ADMIN', 'ORGANIZADOR')
   async resumen(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     const evento = await this.reportes.evento(user, id);
+    const esAdmin = user.roles.includes('ADMIN');
     const [resumen, incidencias] = await Promise.all([
-      this.reportes.resumen(id),
+      this.reportes.resumen(id, esAdmin),
       this.incidencias.resumen(id),
     ]);
     return { evento, ...resumen, incidencias };

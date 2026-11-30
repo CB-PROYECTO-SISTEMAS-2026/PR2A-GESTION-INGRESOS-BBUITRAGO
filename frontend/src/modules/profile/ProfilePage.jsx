@@ -10,6 +10,7 @@ import { getErrorMessage, toDay } from '../../utils/format'
 import { joinPhone, isValidLocalPhone, PHONE_COUNTRY_CODES, splitPhone } from '../../utils/phone'
 import { todayLocal } from '../../utils/schedule'
 import IdentidadSection from './IdentidadSection'
+import SaldoPerfilSection from './SaldoPerfilSection'
 
 const MIN_BIRTH_DAY = '1900-01-01'
 const emptyForm = {
@@ -301,6 +302,8 @@ export default function ProfilePage({ terminal = false }) {
       </form>
 
       <IdentidadSection />
+
+      {!terminal && hasRole('CLIENTE') && <SaldoPerfilSection />}
     </div>
   )
 }
