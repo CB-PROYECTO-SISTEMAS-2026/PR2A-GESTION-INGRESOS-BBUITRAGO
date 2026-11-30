@@ -18,7 +18,7 @@ EvenTix cubre el ciclo completo de un evento de uno o varios días:
 |---|---|
 | **Aplicación (demo)** | https://eventix-app-beta.vercel.app |
 | **API** | https://eventix-api-o3z4.onrender.com/api |
-| **Manual técnico** | `docs/Manual_Tecnico_EvenTix.pdf` (se agrega con la versión final) |
+| **Manuales** | [Manual técnico](manuales/Manual_Tecnico_EvenTix.pdf) · [Manual de usuario](manuales/Manual_Usuario_EvenTix.pdf) · [Manual técnico (plantilla Univalle)](manuales/Manual_Tecnico_Plantilla_Univalle.pdf) |
 
 > La API está en el plan gratuito de Render, que la suspende tras unos 15 minutos sin uso. La primera visita puede tardar cerca de 1 minuto.
 
@@ -96,7 +96,7 @@ Reglas clave:
 │   └── Dockerfile
 ├── database/            schema.sql, seed.sql y diagrama entidad-relación (der.png / der.svg)
 ├── tests/               pruebas unitarias, de frontend, de integración y E2E
-├── docs/                Manual técnico (DOCX y PDF), se agrega con la versión final
+├── manuales/            Manual técnico, manual de usuario (DOCX y PDF) y copia de este README
 ├── docker-compose.yml   base de datos + API + frontend + Adminer
 └── render.yaml          configuración del backend en Render
 ```
@@ -205,7 +205,7 @@ Las plantillas completas están en `backend/.env.example` y `frontend/.env.examp
 | Base de datos | Aiven for MySQL 8 | Conexión TLS con certificado CA |
 | Archivos y correo | Cloudinary · Gmail SMTP | Mismas credenciales que en local |
 
-El paso a paso está en la sección 9 del manual técnico.
+El paso a paso está en la sección 12 del [manual técnico](manuales/Manual_Tecnico_EvenTix.pdf).
 
 ## Pruebas
 
