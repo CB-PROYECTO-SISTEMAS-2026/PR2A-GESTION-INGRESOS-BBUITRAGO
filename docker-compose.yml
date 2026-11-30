@@ -1,0 +1,73 @@
+# EvenTix con Docker Compose: base de datos MySQL, API NestJS, frontend React (Nginx) y Adminer.
+#
+#   1. cp backend/.env.example backend/.env   y completar JWT_SECRET, Cloudinary, correo y HMAC
+#      (DATABASE_URL, PORT, FRONTEND_URL y CORS_ORIGINS los define este archivo).
+#   2. docker compose up --build -d
+#   3. Abrir http://localhost:8080 (cuentas de prueba: Manual Técnico, sección 5.3).
+#
+# La primera vez, MySQL crea la base y carga database/schema.sql y database/seed.sql (~1 min).
+# Para volver a cargar los datos desde cero: docker compose down -v && docker compose up -d
+
+name: eventix
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: eventix
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-eventix_root}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    ports:
+      - "3308:3306"
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: ./backend/.env
+    environment:
+      DATABASE_URL: mysql://root:${DB_ROOT_PASSWORD:-eventix_root}@db:3306/eventix
+      PORT: "3000"
+      FRONTEND_URL: http://localhost:8080
+      CORS_ORIGINS: http://localhost:8080,http://127.0.0.1:8080
+      TRUST_PROXY: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:3000/api
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+
+  adminer:
+    image: adminer:4
+    restart: unless-stopped
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+    depends_on:
+      - db
+    ports:
+      - "8081:8080"
+
+volumes:
+  db-data:
