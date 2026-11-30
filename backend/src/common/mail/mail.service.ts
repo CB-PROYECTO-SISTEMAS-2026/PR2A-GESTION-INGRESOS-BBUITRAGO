@@ -85,6 +85,12 @@ export class MailService {
         user: config.getOrThrow<string>('MAIL_USER'),
         pass: config.getOrThrow<string>('MAIL_PASS'),
       },
+      // Si el servidor SMTP no responde (p. ej. un hosting que bloquea el puerto), fallar rápido:
+      // el correo queda en la cola de reintentos y la petición del usuario no se queda colgada
+      // (Nodemailer espera 2 minutos por defecto y el frontend corta a los 30 s).
+      connectionTimeout: 8_000,
+      greetingTimeout: 8_000,
+      socketTimeout: 15_000,
     });
     this.from = config.getOrThrow<string>('MAIL_FROM');
     this.frontendUrl = config
