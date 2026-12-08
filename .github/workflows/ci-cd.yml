@@ -91,6 +91,7 @@ jobs:
           npm run test:frontend
 
       - name: Crear el esquema en MySQL de CI
+        id: esquema
         working-directory: backend
         run: npx --no-install prisma db push
 
@@ -98,10 +99,13 @@ jobs:
         run: npm run test:integracion --prefix tests
 
       - name: Instalar Chromium
+        id: chromium
+        if: ${{ !cancelled() && steps.esquema.outcome == 'success' }}
         working-directory: tests
         run: npx --no-install playwright install --with-deps chromium
 
       - name: Pruebas de navegador
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: npm run test:e2e --prefix tests
 
       - name: Guardar el informe de Playwright
