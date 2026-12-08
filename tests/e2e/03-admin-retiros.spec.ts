@@ -62,7 +62,7 @@ test.describe.serial('Retiros del administrador', () => {
     page.once('dialog', dialog => dialog.accept('Revisión administrativa'));
     await filaDelNegocio(page).getByRole('button', { name: 'Rechazar' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Rechazar' }).click();
-    await expect(page.getByText('Retiro rechazado')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Notificaciones' }).getByText('Retiro rechazado')).toBeVisible();
 
     await page.getByRole('tab', { name: /Rechazados/ }).click();
     await expect(filaDelNegocio(page)).toContainText('RECHAZADO');

@@ -44,8 +44,10 @@ export async function levantarApi(): Promise<ApiDePrueba> {
   const pedir: ApiDePrueba['pedir'] = async (metodo, ruta, opciones = {}) => {
     const headers: Record<string, string> = { ...opciones.headers };
     if (opciones.token) headers.Authorization = `Bearer ${opciones.token}`;
-    let body: string | undefined;
-    if (opciones.rawBody !== undefined) {
+    let body: string | FormData | undefined;
+    if (opciones.body instanceof FormData) {
+      body = opciones.body;
+    } else if (opciones.rawBody !== undefined) {
       body = opciones.rawBody;
       headers['Content-Type'] ??= 'application/json';
     } else if (opciones.body !== undefined) {

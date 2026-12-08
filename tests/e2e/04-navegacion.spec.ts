@@ -80,21 +80,21 @@ test.describe('Rutas protegidas', () => {
     }
   });
 
-  const sinPermiso: [RolE2E, string][] = [
-    ['ayudante', '/negocio/dashboard'],
-    ['cliente', '/admin'],
-    ['jefe', '/pos'],
-    ['organizador', '/admin/retiros'],
-    ['ayudante', '/recargas'],
-    ['recargador', '/admin/recargas'],
-    ['recargador', '/pos'],
+  const sinPermiso: [RolE2E, string, string][] = [
+    ['ayudante', '/negocio/dashboard', '/pos'],
+    ['cliente', '/admin', '/'],
+    ['jefe', '/pos', '/negocio'],
+    ['organizador', '/admin/retiros', '/organizador/solicitudes'],
+    ['ayudante', '/recargas', '/pos'],
+    ['recargador', '/admin/recargas', '/recargas'],
+    ['recargador', '/pos', '/recargas'],
   ];
-  for (const [rol, ruta] of sinPermiso) {
+  for (const [rol, ruta, inicio] of sinPermiso) {
     test.describe(`${rol} en ${ruta}`, () => {
       test.use({ storageState: sesion(rol) });
       test('vuelve al inicio (no tiene permiso)', async ({ page }) => {
         await page.goto(ruta);
-        await expect(page).toHaveURL(/\/$/);
+        await expect(page).toHaveURL((url) => url.pathname === inicio);
       });
     });
   }
@@ -104,9 +104,9 @@ test.describe('Menú de navegación en el celular', () => {
   test.use({ viewport: TAMANOS.celular, storageState: sesion('jefe') });
 
   test('el botón de menú de la barra superior muestra los enlaces', async ({ page }) => {
-    await page.goto('/');
-    await page.getByLabel('Abrir menú de navegación').click();
-    await page.getByRole('navigation').getByRole('link', { name: 'Negocios' }).click();
+    await page.goto('/negocio/dashboard');
+    await page.getByRole('button', { name: 'Menú', exact: true }).click();
+    await page.locator('#panel-sidebar').getByRole('link', { name: 'Negocios' }).click();
     await expect(page).toHaveURL(/\/negocio$/);
   });
 });

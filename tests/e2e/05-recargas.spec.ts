@@ -93,7 +93,7 @@ test.describe.serial('Módulo D de punta a punta', () => {
       await page.getByRole('button', { name: /Confirmar Recarga/ }).click();
 
       await expect(page.getByText('Recarga exitosa')).toBeVisible();
-      await expect(page.getByText(/TX-[0-9A-Z]{8}/)).toBeVisible();
+      await expect(page.getByRole('status').getByText(/^TX-[0-9A-Z]{8}$/)).toBeVisible();
       const nuevo = aNumero(
         (await page.getByText('Nuevo saldo').locator('xpath=following-sibling::p[1]').textContent()) ?? '',
       );
@@ -164,7 +164,7 @@ test.describe.serial('Módulo D de punta a punta', () => {
 
       await page.getByLabel('Motivo *').fill('Prueba e2e: monto equivocado');
       await page.getByRole('button', { name: 'Anular recarga' }).click();
-      await expect(page.getByText(/anulada\. Nuevo saldo del cliente/)).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Notificaciones' }).getByText(/anulada\. Nuevo saldo del cliente/)).toBeVisible();
 
       await page.getByRole('tab', { name: 'Anuladas' }).click();
       await expect(page.getByText('Prueba e2e: monto equivocado', { exact: false }).first()).toBeVisible();

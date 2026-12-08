@@ -106,6 +106,8 @@ jobs:
 
       - name: Pruebas de navegador
         if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        env:
+          E2E_MOCK_STORAGE: 'true'
         run: npm run test:e2e --prefix tests
 
       - name: Guardar el informe de Playwright

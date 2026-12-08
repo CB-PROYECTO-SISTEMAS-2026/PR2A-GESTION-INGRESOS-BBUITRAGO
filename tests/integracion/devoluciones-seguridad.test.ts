@@ -49,6 +49,7 @@
  */
 import { randomUUID } from 'crypto';
 import { Role, TipoTransaccionSaldo } from '@prisma/client';
+import { StorageService } from '../../backend/src/common/storage/storage.service';
 import { ApiDePrueba, levantarApi } from './helpers/app';
 import {
   Escenario,
@@ -276,12 +277,30 @@ it('reembolsa una entrada sin usar una sola vez y desactiva su QR al aprobar', a
     expect(Number(a.body.monto)).toBe(32);
     const ruta = '/api/admin/reembolsos/' + a.body.id;
     expect((await api.pedir('PATCH', ruta, { token: tokens.cliente, body: { estado: 'APROBADO' } })).status).toBe(403);
-    for (const estado of ['APROBADO','PAGADO','PAGADO']) {
-      const r = await api.pedir('PATCH', ruta, { token: tokens.admin, body: { estado } });
-      expect(r.status).toBe(200);
-      expect(r.body.estado).toBe(estado);
-    }
+    const aprobado = await api.pedir('PATCH', ruta, { token: tokens.admin, body: { estado: 'APROBADO' } });
+    expect(aprobado.status).toBe(200);
+    expect(aprobado.body.estado).toBe('APROBADO');
     expect((await db.entrada.findUniqueOrThrow({ where: { id: entrada.id } })).estado).toBe('REEMBOLSADA');
+    const storage = api.app.get(StorageService);
+    const subir = jest.spyOn(storage, 'upload').mockResolvedValue({
+      url: 'https://example.invalid/comprobante.png',
+      publicId: 'pruebas/comprobante',
+      nombre: 'comprobante.png',
+    });
+    const eliminar = jest.spyOn(storage, 'remove').mockResolvedValue(undefined);
+    try {
+      for (let intento = 0; intento < 2; intento++) {
+        const evidencia = new FormData();
+        evidencia.set('estado', 'PAGADO');
+        evidencia.set('evidencia', new Blob(['comprobante'], { type: 'image/png' }), 'comprobante.png');
+        const pago = await api.pedir('PATCH', ruta, { token: tokens.admin, body: evidencia });
+        expect(pago.status).toBe(200);
+        expect(pago.body.estado).toBe('PAGADO');
+      }
+    } finally {
+      subir.mockRestore();
+      eliminar.mockRestore();
+    }
   } finally {
     await db.reembolsoEntrada.deleteMany({ where: { entradaId: entrada.id } });
     await db.entrada.update({ where: { id: entrada.id }, data: { compraId: null } });
