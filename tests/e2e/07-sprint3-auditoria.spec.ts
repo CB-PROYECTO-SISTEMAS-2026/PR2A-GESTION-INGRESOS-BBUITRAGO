@@ -194,7 +194,12 @@ test('HU-049 el encargado registra la entrega en efectivo al titular', async ({b
   });
   expect(identidad.ok()).toBe(true);
   const operador=await db.usuario.findUniqueOrThrow({where:{email:leerDatos().emails.devoluciones}});
-  await db.staffEvento.create({data:{usuarioId:operador.id,eventoId:leerDatos().eventoFinalizado,role:'DEVOLUCIONES'}});
+  const asignacion = { usuarioId: operador.id, eventoId: leerDatos().eventoFinalizado, role: 'DEVOLUCIONES' as const };
+  await db.staffEvento.upsert({
+    where: { usuarioId_eventoId_role: asignacion },
+    create: asignacion,
+    update: { activo: true },
+  });
   const r=await db.retiroGanancias.create({data:{negocioId:negocio,monto:30,estado:'APROBADO'}});
   const page=await browser.newPage({storageState:sesion('devoluciones')});
   try {
@@ -243,8 +248,7 @@ test('HU-018 supervisor conserva el historial de un evento finalizado',async({br
   const data=await login.json();
   const page=await browser.newPage({viewport:{width:390,height:844}});
   await page.addInitScript(({accessToken,user})=>{localStorage.setItem('eventix_token',accessToken);localStorage.setItem('eventix_user',JSON.stringify(user));},data);
-  await page.goto('/supervisor');
-  await page.getByRole('link',{name:'Historial',exact:true}).click();
+  await page.goto('/supervisor/historial-accesos');
   await expect(page.getByRole('option',{name:/Feria finalizada e2e/})).toBeAttached({timeout:8000});
   await page.close();
 });

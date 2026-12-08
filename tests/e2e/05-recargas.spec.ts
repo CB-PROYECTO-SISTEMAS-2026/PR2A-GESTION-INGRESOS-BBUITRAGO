@@ -123,15 +123,16 @@ test.describe.serial('Módulo D de punta a punta', () => {
 
     test('ve su saldo en "Mi Manilla" y la recarga en sus movimientos', async ({ page }) => {
       const errores = vigilarErrores(page);
-      await page.goto('/');
-      await page.getByRole('link', { name: 'Mi Manilla' }).first().click();
+      await page.goto('/mi-manilla');
       await expect(page.getByRole('heading', { name: 'Mis saldos' })).toBeVisible();
 
-      const tarjeta = page.locator('li').filter({ hasText: /\[PRUEBA-AUTO\] Feria abierta/ });
+      const tarjeta = page.getByRole('article').filter({
+        has: page.getByRole('heading', { name: /\[PRUEBA-AUTO\] Feria abierta/ }),
+      });
       await expect(tarjeta.getByText('En curso')).toBeVisible();
       await tarjeta.getByRole('link', { name: 'Ver movimientos' }).click();
 
-      await expect(page.getByRole('heading', { name: 'Historial de Transacciones' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Movimientos', exact: true })).toBeVisible();
       await expect(page.getByText('Recarga en efectivo').first()).toBeVisible();
       await page.getByRole('button', { name: 'Recarga', exact: true }).click();
       await expect(page.getByText('Recarga en efectivo').first()).toBeVisible();

@@ -4,6 +4,8 @@ Esta carpeta contiene las pruebas automatizadas del proyecto. Es independiente d
 
 ## Cómo ejecutarlas
 
+En GitHub Actions, integración y Playwright usan una MySQL descartable. Playwright ejecuta Chromium y simula el almacenamiento de comprobantes para que las pruebas puedan adjuntar archivos sin conectarse a Cloudinary.
+
 Requisitos previos (una sola vez):
 
 ```bash

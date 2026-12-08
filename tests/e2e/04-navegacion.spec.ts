@@ -106,7 +106,7 @@ test.describe('Menú de navegación en el celular', () => {
   test('el botón de menú de la barra superior muestra los enlaces', async ({ page }) => {
     await page.goto('/negocio/dashboard');
     await page.getByRole('button', { name: 'Menú', exact: true }).click();
-    await page.locator('#panel-sidebar').getByRole('link', { name: 'Negocios' }).click();
+    await page.locator('#panel-sidebar').getByRole('link', { name: 'Mi Negocio' }).click();
     await expect(page).toHaveURL(/\/negocio$/);
   });
 });
