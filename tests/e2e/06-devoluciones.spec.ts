@@ -95,7 +95,7 @@ test.describe.serial('Módulo A de punta a punta', () => {
       await expect(page.getByText(/no se puede deshacer/)).toBeVisible();
       await page.getByRole('button', { name: /Confirmar Devolución/ }).click();
 
-      await expect(page.getByText('Devolución Exitosa')).toBeVisible();
+      await expect(page.getByText('Devolución exitosa')).toBeVisible();
       await expect(page.getByText(/TX-[0-9A-Z]{8}/)).toBeVisible();
       await expect(page.getByText('Saldo después').locator('xpath=following-sibling::dd[1]')).toHaveText(/Bs\s*0/);
       expect(errores).toEqual([]);

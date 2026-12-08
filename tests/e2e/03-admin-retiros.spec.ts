@@ -52,7 +52,7 @@ test.describe.serial('Retiros del administrador', () => {
 
     await fila.getByRole('button', { name: 'Aprobar' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Aprobar' }).click();
-    await expect(page.getByText('Retiro aprobado')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Notificaciones' }).getByText('Retiro aprobado')).toBeVisible();
     expect(errores).toEqual([]);
   });
 

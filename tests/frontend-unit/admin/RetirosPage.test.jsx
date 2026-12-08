@@ -115,7 +115,7 @@ describe('Acciones sobre un retiro', () => {
     await user.click(within(dialogo).getByRole('button', { name: 'Aprobar' }));
 
     expect(cambiarEstadoRetiro).toHaveBeenCalledWith('r-SOLICITADO', 'APROBADO', undefined);
-    expect(await screen.findByText('Retiro aprobado')).toBeInTheDocument();
+    expect(await screen.findByText('Retiro aprobado', { selector: '[aria-live="assertive"]' })).toBeInTheDocument();
   });
 
   it('el administrador puede revisar el retiro aprobado', async () => {

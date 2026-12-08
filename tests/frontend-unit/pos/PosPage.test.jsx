@@ -130,7 +130,7 @@ async function llegarAConfirmacion(user, productos) {
   await user.click(screen.getByRole('button', { name: 'Ver carrito' }));
   await user.click(screen.getByRole('button', { name: /Cobrar con manilla o QR/ }));
   await user.click(await screen.findByRole('button', { name: 'Simular escaneo' }));
-  await screen.findByText('Ana Pérez');
+  await screen.findByText('Saldo disponible');
 }
 
 beforeEach(() => {
@@ -183,7 +183,7 @@ describe('Cobro', () => {
     await user.click(screen.getByRole('button', { name: /Confirmar cobro/ }));
 
     expect(await screen.findByText('Pago exitoso')).toBeInTheDocument();
-    expect(screen.getByText('Transacción TX-ABCDEFGH')).toBeInTheDocument();
+    expect(screen.getByText('TX-ABCDEFGH')).toBeInTheDocument();
     expect(cobrar).toHaveBeenCalledTimes(1);
     const enviado = cobrar.mock.calls[0][0];
     expect(enviado).toEqual({
@@ -202,7 +202,7 @@ describe('Cobro', () => {
     renderPos();
 
     await llegarAConfirmacion(user, [['Empanada', 2]]); // Bs 20 con saldo Bs 5
-    const alerta = screen.getByRole('alert');
+    const alerta = screen.getByRole('status');
     expect(within(alerta).getByText('Cobro rechazado')).toBeInTheDocument();
     expect(alerta).toHaveTextContent('faltan Bs 15');
     expect(screen.queryByRole('button', { name: /Confirmar cobro/ })).not.toBeInTheDocument();
@@ -270,7 +270,8 @@ describe('Cobro', () => {
     await user.click(screen.getByRole('button', { name: /Cobrar con manilla o QR/ }));
     await user.click(await screen.findByRole('button', { name: 'Simular escaneo' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await screen.findByText('No se pudo leer')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
       'No se encontró ninguna entrada o manilla con ese código.',
     );
     expect(feedbackError).toHaveBeenCalled();

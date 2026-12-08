@@ -39,7 +39,7 @@
  *    prueba.
  * ═══════════════════════════════════════════════════════════════════════════════════════════
  */
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -155,7 +155,7 @@ describe('Inicio', () => {
     renderPagina();
     await user.click(await screen.findByRole('button', { name: /Escanear Manilla/ }));
     await user.click(await screen.findByRole('button', { name: 'Simular escaneo' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('No estás asignado como recargador en este evento.');
+    expect(await screen.findByText('No estás asignado como recargador en este evento.')).toBeInTheDocument();
   });
 });
 
@@ -170,8 +170,8 @@ describe('Recarga completa', () => {
     expect(screen.getByText(/en efectivo/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Confirmar Recarga/ }));
 
-    expect(await screen.findByText('Recarga Exitosa')).toBeInTheDocument();
-    expect(screen.getByText('TX-0000ABCD')).toBeInTheDocument();
+    expect(await screen.findByText('Recarga exitosa')).toBeInTheDocument();
+    expect(within(screen.getByRole('status')).getByText('TX-0000ABCD')).toBeInTheDocument();
     expect(recargar).toHaveBeenCalledTimes(1);
     const body = recargar.mock.calls[0][0];
     expect(Object.keys(body).sort()).toEqual(['codigo', 'eventoId', 'idempotencyKey', 'metodoPago', 'monto']);
@@ -193,7 +193,7 @@ describe('Recarga completa', () => {
     await user.click(screen.getByRole('button', { name: 'Bs 20' }));
     await user.click(screen.getByRole('button', { name: 'Recargar' }));
     await user.click(await screen.findByRole('button', { name: /Confirmar Recarga/ }));
-    await screen.findByText('Recarga Exitosa');
+    await screen.findByText('Recarga exitosa');
 
     const [primera, segunda] = recargar.mock.calls.map(([b]) => b.idempotencyKey);
     expect(primera).not.toBe(segunda);
@@ -222,7 +222,7 @@ describe('Montos (HU-047)', () => {
     await user.type(screen.getByLabelText('Otro monto'), '12,5');
     await user.click(screen.getByRole('button', { name: 'Recargar' }));
     await user.click(await screen.findByRole('button', { name: /Confirmar Recarga/ }));
-    await screen.findByText('Recarga Exitosa');
+    await screen.findByText('Recarga exitosa');
     expect(recargar.mock.calls[0][0].monto).toBe(12.5);
   });
 
@@ -263,7 +263,7 @@ describe('Sin conexión: recargas pendientes (HU-047)', () => {
     expect(guardadas[0]).toMatchObject({ eventoId: 'ev1', codigo: 'MNL-1', monto: 50, cliente: 'Juan Pérez' });
 
     await user.click(screen.getByRole('button', { name: /Reintentar esta recarga/ }));
-    expect(await screen.findByText('Recarga Exitosa')).toBeInTheDocument();
+    expect(await screen.findByText('Recarga exitosa')).toBeInTheDocument();
     expect(screen.getByText(/no se acreditó otra vez/)).toBeInTheDocument();
 
     const [primera, reintento] = recargar.mock.calls.map(([b]) => b.idempotencyKey);

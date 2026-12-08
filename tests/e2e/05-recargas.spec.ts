@@ -92,7 +92,7 @@ test.describe.serial('Módulo D de punta a punta', () => {
       await expect(page.getByText(/en efectivo/)).toBeVisible();
       await page.getByRole('button', { name: /Confirmar Recarga/ }).click();
 
-      await expect(page.getByText('Recarga Exitosa')).toBeVisible();
+      await expect(page.getByText('Recarga exitosa')).toBeVisible();
       await expect(page.getByText(/TX-[0-9A-Z]{8}/)).toBeVisible();
       const nuevo = aNumero(
         (await page.getByText('Nuevo saldo').locator('xpath=following-sibling::p[1]').textContent()) ?? '',

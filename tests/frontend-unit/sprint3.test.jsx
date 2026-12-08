@@ -35,10 +35,10 @@ it('conserva la clave cuando el organizador reintenta una incidencia del mismo e
       </Routes>
     </MemoryRouter>,
   )
-  await user.type(await screen.findByLabelText('Descripción'), 'Puerta cerrada')
-  await user.click(screen.getByText('Reportar incidencia'))
+  await user.type(await screen.findByLabelText('Qué ocurrió y dónde'), 'Puerta cerrada')
+  await user.click(screen.getByRole('button', { name: 'Enviar al administrador' }))
   await screen.findByRole('alert')
-  await user.click(screen.getByText('Reportar incidencia'))
+  await user.click(screen.getByRole('button', { name: 'Enviar al administrador' }))
   expect(api.post.mock.calls[1]).toEqual(api.post.mock.calls[0])
   expect(api.post.mock.calls[0][0]).toBe('/reportes/evento/e1/incidencias')
 })
@@ -91,11 +91,11 @@ it('solicita devolución de la entrada elegida y vuelve al historial', async () 
       <Reembolsos />
     </MemoryRouter>,
   )
-  await user.type(screen.getByLabelText('Motivo de devolución'), 'Cambio de fecha')
+  await user.type(screen.getByLabelText('Motivo de la devolución'), 'Cambio de fecha')
   await user.click(screen.getByText('Solicitar reembolso'))
-  await screen.findByText('Solicitud registrada.')
+  await screen.findByText(/Solicitud registrada/)
   expect(api.post).toHaveBeenCalledWith('/entradas/t1/reembolso', { motivo: 'Cambio de fecha' })
-  expect(screen.queryByLabelText('Motivo de devolución')).toBeNull()
+  expect(screen.queryByLabelText('Motivo de la devolución')).toBeNull()
 })
 
 it('sube una foto vinculada a la transacción confirmada', async () => {
@@ -122,7 +122,7 @@ it('pagina las devoluciones del encargado dentro del evento seleccionado', async
   render(<HistorialDevoluciones />)
   await user.click(await screen.findByText('Siguiente'))
   await waitFor(() =>
-    expect(api.get).toHaveBeenCalledWith('/historiales/devoluciones?eventoId=e1&page=2', expect.anything()),
+    expect(api.get).toHaveBeenCalledWith('/historiales/devoluciones?eventoId=e1&page=2'),
   )
 })
 
@@ -134,9 +134,9 @@ it('permite consultar registros anteriores al límite y vuelve a la primera pág
       : { fechaId: 'd1', pageSize: 200, registros: [], total: 201 },
   }))
   const user = userEvent.setup()
-  render(<HistorialAccesos />)
+  render(<MemoryRouter><HistorialAccesos /></MemoryRouter>)
   await user.click(await screen.findByRole('button', { name: 'Siguiente' }))
-  await waitFor(() => expect(api.get).toHaveBeenCalledWith('/acceso/eventos/e1/registros?page=2', expect.anything()))
-  await user.selectOptions(screen.getByLabelText('Fecha'), 'd2')
-  await waitFor(() => expect(api.get).toHaveBeenCalledWith('/acceso/eventos/e1/registros?fechaId=d2&page=1', expect.anything()))
+  await waitFor(() => expect(api.get).toHaveBeenCalledWith('/acceso/eventos/e1/registros?page=2'))
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Fecha' }), 'd2')
+  await waitFor(() => expect(api.get).toHaveBeenCalledWith('/acceso/eventos/e1/registros?fechaId=d2&page=1'))
 })

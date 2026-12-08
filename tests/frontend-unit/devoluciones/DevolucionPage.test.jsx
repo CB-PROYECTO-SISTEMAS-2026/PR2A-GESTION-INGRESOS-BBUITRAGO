@@ -39,7 +39,7 @@
  *    prueba.
  * ═══════════════════════════════════════════════════════════════════════════════════════════
  */
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -188,8 +188,8 @@ describe('Devolución completa (Figma p28–31)', () => {
     expect(screen.getByText(/Esta acción no se puede deshacer/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Confirmar Devolución/ }));
 
-    expect(await screen.findByText('Devolución Exitosa')).toBeInTheDocument();
-    expect(screen.getByText('TX-0000ABCD')).toBeInTheDocument();
+    expect(await screen.findByText('Devolución exitosa')).toBeInTheDocument();
+    expect(within(screen.getByRole('status')).getByText('TX-0000ABCD')).toBeInTheDocument();
     expect(devolverSaldo).toHaveBeenCalledTimes(1);
     const enviado = devolverSaldo.mock.calls[0][0];
     expect(enviado).toEqual({
@@ -264,7 +264,7 @@ describe('Rechazos', () => {
 
     expect(await screen.findByText(/NO entregues el efectivo todavía/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Reintentar esta devolución/ }));
-    expect(await screen.findByText('Devolución Exitosa')).toBeInTheDocument();
+    expect(await screen.findByText('Devolución exitosa')).toBeInTheDocument();
 
     await waitFor(() => expect(devolverSaldo).toHaveBeenCalledTimes(2));
     const [primera, segunda] = devolverSaldo.mock.calls.map((c) => c[0].idempotencyKey);

@@ -217,7 +217,16 @@ npm run test:frontend      # componentes del frontend (Vitest)
 npm run test:integracion   # API contra una base de prueba
 ```
 
-- **Integración continua:** GitHub Actions (`.github/workflows/ci-cd.yml`) ejecuta las pruebas en cada push.
+- **Integración continua:** [GitHub Actions](https://github.com/CB-PROYECTO-SISTEMAS-2026/PR2A-GESTION-INGRESOS-BBUITRAGO/actions/workflows/ci-cd.yml) compila la API y la web, ejecuta las pruebas unitarias, de integración y de navegador en los cambios de las ramas del equipo y en los PR a `main`. Cada ejecución crea su propia base MySQL y adjunta el informe de Playwright al terminar.
+
+### Despliegue continuo desde GitHub
+
+Una vez habilitado, un push a `main` despliega el commit validado por CI. El workflow compila la web con la configuración de producción de Vercel, publica la API en Render y comprueba `/api/health` antes de publicar y verificar la web. También se puede ejecutar manualmente desde **Actions → CI/CD Eventix → Run workflow**, seleccionando `main`.
+
+1. En **Settings → Environments**, creá el entorno `production` y restringilo a `main`. Añadí los secretos `RENDER_API_KEY` con permiso para ejecutar y consultar despliegues, y `VERCEL_TOKEN` con acceso al proyecto web.
+2. En ese entorno, añadí las variables `RENDER_SERVICE_ID`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `EVENTIX_API_URL` (incluye `/api`) y `EVENTIX_WEB_URL`. El proyecto en Vercel usa `frontend` como directorio raíz y necesita `VITE_API_URL` configurada en producción. La API conserva las variables y el certificado de Aiven en Render.
+3. Desactivá **Auto-Deploy** en Render y los despliegues de Git para `main` en Vercel para que el workflow controle la publicación. Si Render está gestionado por un Blueprint, configurá `autoDeployTrigger: 'off'` en el Blueprint del servicio.
+4. En **Settings → Secrets and variables → Actions → Variables** del repositorio, creá `EVENTIX_DEPLOY_ENABLED` con valor `true`. Ejecutá el workflow una vez en `main` y revisá el resultado de **Despliegue a producción**.
 - **QA final (29/11/2026):** 381 casos ejecutados en 8 fases, que cubren los 8 roles y una matriz de permisos de 123 endpoints. Se encontraron 10 hallazgos y se corrigieron 9.
 
 ## Equipo

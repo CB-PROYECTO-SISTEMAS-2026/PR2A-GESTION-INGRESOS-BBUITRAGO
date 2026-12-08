@@ -43,8 +43,8 @@ test('HU-045 organizador reporta y admin resuelve una incidencia', async ({brows
   const texto='Incidencia QA '+randomUUID();
   const org=await browser.newPage({storageState:sesion('organizador')});
   await org.goto(reporte());
-  await org.getByLabel('Descripción').fill(texto);
-  await org.getByRole('button',{name:'Reportar incidencia'}).click();
+  await org.getByLabel('Qué ocurrió y dónde').fill(texto);
+  await org.getByRole('button',{name:'Enviar al administrador'}).click();
   await expect(org.getByText(texto,{exact:true})).toBeVisible();
   const admin=await browser.newPage({storageState:sesion('admin')});
   await admin.goto('/admin/eventos/'+evento()+'/reportes');
@@ -105,12 +105,12 @@ test('HU-044 cliente solicita, admin aprueba e invalida la entrada y registra ef
   try {
     const cli=await browser.newPage({storageState:sesion('cliente')});
     await cli.goto('/mis-reembolsos?entrada='+entrada.id);
-    await cli.getByLabel('Motivo de devolución').fill('No asistiré a la prueba');
+    await cli.getByLabel('Motivo de la devolución').fill('No asistiré a la prueba');
     await cli.getByRole('button',{name:'Solicitar reembolso'}).click();
     await expect(cli.getByRole('alert')).toContainText('Venció el plazo');
     await db.evento.update({where:{id:evento()},data:{estado:'CANCELADO'}});
     await cli.getByRole('button',{name:'Solicitar reembolso'}).click();
-    await expect(cli.getByText('Solicitud registrada.')).toBeVisible();
+    await expect(cli.getByText(/Solicitud registrada/)).toBeVisible();
     const admin=await browser.newPage({storageState:sesion('admin')});
     admin.on('dialog',d=>d.accept());
     await admin.goto('/admin/reembolsos');
@@ -158,7 +158,7 @@ test('HU-030 encargado adjunta foto después de devolver puntos', async ({browse
   await page.getByRole('checkbox',{name:/Comparé la foto/}).check();
   await page.getByRole('button',{name:'Devolver Saldo'}).click();
   await page.getByRole('button',{name:'Confirmar Devolución'}).click();
-  await expect(page.getByText('Devolución Exitosa')).toBeVisible();
+  await expect(page.getByText('Devolución exitosa')).toBeVisible();
   const tx=await db.transaccionSaldo.findFirstOrThrow({where:{eventoId:evento(),tipo:'DEVOLUCION',saldoResultante:0},orderBy:{createdAt:'desc'}});
   try {
     await page.locator('input[name=foto]').setInputFiles({name:'comprobante-qa.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/yJ0AAAAASUVORK5CYII=','base64')});
