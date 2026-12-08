@@ -71,6 +71,7 @@ import { ConfigService } from '@nestjs/config';
 import { EventoEstado, Role } from '@prisma/client';
 import { PrismaService } from '../../backend/src/prisma/prisma.service';
 import { StorageService } from '../../backend/src/common/storage/storage.service';
+import { IdentidadService } from '../../backend/src/modules/identidad/identidad.service';
 import { NegocioVentasService } from '../../backend/src/modules/pos/negocio-ventas.service';
 import { RetirosAdminService } from '../../backend/src/modules/pos/retiros-admin.service';
 import {
@@ -139,7 +140,8 @@ beforeAll(async () => {
     get: (_key: string, fallback?: string) => process.env.APP_TIMEZONE ?? fallback,
   } as unknown as ConfigService;
   ventas = new NegocioVentasService(prisma, config);
-  retiros = new RetirosAdminService(prisma, storage as unknown as StorageService);
+  const identidad = new IdentidadService(prisma, new ConfigService());
+  retiros = new RetirosAdminService(prisma, storage as unknown as StorageService, identidad);
 
   await limpiarDatosPrueba(prisma, { creadosAntesDe: new Date(Date.now() - DOS_HORAS) });
   esc = await crearEscenario(prisma, sufijo);
@@ -152,7 +154,12 @@ beforeAll(async () => {
   ]);
   cajero = await crearUsuario(prisma, "caja", sufijo, [Role.DEVOLUCIONES]);
   await prisma.staffEvento.create({data:{eventoId:finalizado, usuarioId:cajero, role:Role.DEVOLUCIONES}});
-  await prisma.usuario.update({where:{id:esc.usuarios.jefe},data:{documento}});
+  await identidad.registrar(esc.usuarios.jefe, {
+    documentType: 'CI',
+    documentCountry: 'BO',
+    documentNumber: documento,
+    consentimiento: true,
+  });
   Object.assign(eventos, { finalizado, pasado, cancelado });
 
   const { empanada, refresco, limitado } = esc.productos;

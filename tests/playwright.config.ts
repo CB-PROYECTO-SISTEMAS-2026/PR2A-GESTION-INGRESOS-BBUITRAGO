@@ -49,7 +49,9 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: 'npm run start:dev',
+      command: process.env.E2E_MOCK_STORAGE === 'true'
+        ? 'node ../tests/e2e/setup/server-ci.cjs'
+        : 'npm run start:dev',
       cwd: path.resolve(__dirname, '../backend'),
       url: `${API_URL}/eventos/public`,
       reuseExistingServer: true,

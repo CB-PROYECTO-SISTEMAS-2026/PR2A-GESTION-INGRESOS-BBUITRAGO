@@ -102,7 +102,7 @@ test.describe.serial('Punto de venta del ayudante', () => {
     await page.getByRole('button', { name: /Confirmar cobro/ }).click();
 
     await expect(page.getByText('Pago exitoso')).toBeVisible();
-    await expect(page.getByText(/Transacción TX-[0-9A-Z]{8}/)).toBeVisible();
+    await expect(page.getByRole('status').getByText(/^TX-[0-9A-Z]{8}$/)).toBeVisible();
     const comprobante = page.locator('dl');
     await expect(comprobante.getByText('Bs 16')).toBeVisible(); // total cobrado
     await expect(comprobante.getByText('Bs 84')).toBeVisible(); // nuevo saldo (100 - 16)
@@ -148,6 +148,6 @@ test.describe.serial('Punto de venta del ayudante', () => {
     await page.locator('#codigo-manual').fill('CODIGO-QUE-NO-EXISTE');
     await page.getByRole('button', { name: 'Buscar' }).click();
 
-    await expect(page.getByRole('alert')).toHaveText('No se encontró ninguna entrada o manilla con ese código.');
+    await expect(page.getByText('No se encontró ninguna entrada o manilla con ese código.')).toBeVisible();
   });
 });

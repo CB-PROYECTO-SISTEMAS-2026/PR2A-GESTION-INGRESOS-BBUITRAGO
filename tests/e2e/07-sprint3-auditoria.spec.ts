@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'crypto';
+import { readFileSync } from 'node:fs';
 import { PrismaClient } from '@prisma/client';
+import { API_URL } from '../playwright.config';
 import { leerDatos, sesion } from './helpers/datos';
 require('../integracion/helpers/entorno');
 
@@ -15,7 +17,7 @@ test('HU-035 admin consulta el reporte global', async ({browser})=>{
   await page.goto('/admin/reportes');
   await expect(page.getByText('Ingreso neto por entradas')).toBeVisible();
   await expect(page.getByRole('heading',{name:'Saldos pendientes'})).toBeVisible();
-  await expect(page.getByRole('heading',{name:'Actividad por operador'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Recargadores'})).toBeVisible();
   await page.close();
 });
 test('HU-036 organizador consulta solo su evento', async ({browser})=>{
@@ -43,13 +45,13 @@ test('HU-045 organizador reporta y admin resuelve una incidencia', async ({brows
   const texto='Incidencia QA '+randomUUID();
   const org=await browser.newPage({storageState:sesion('organizador')});
   await org.goto(reporte());
-  await org.getByLabel('Descripción').fill(texto);
-  await org.getByRole('button',{name:'Reportar incidencia'}).click();
+  await org.getByLabel('Qué ocurrió y dónde').fill(texto);
+  await org.getByRole('button',{name:'Enviar al administrador'}).click();
   await expect(org.getByText(texto,{exact:true})).toBeVisible();
   const admin=await browser.newPage({storageState:sesion('admin')});
   await admin.goto('/admin/eventos/'+evento()+'/reportes');
   const fila=admin.locator('article').filter({hasText:texto});
-  await fila.getByLabel('Resolución').fill('Resuelto durante la prueba');
+  await fila.getByLabel('Cómo se resolvió').fill('Resuelto durante la prueba');
   await fila.getByRole('button',{name:'Marcar resuelta'}).click();
   await expect(fila).toContainText('Resuelto durante la prueba');
   await org.reload();
@@ -105,18 +107,19 @@ test('HU-044 cliente solicita, admin aprueba e invalida la entrada y registra ef
   try {
     const cli=await browser.newPage({storageState:sesion('cliente')});
     await cli.goto('/mis-reembolsos?entrada='+entrada.id);
-    await cli.getByLabel('Motivo de devolución').fill('No asistiré a la prueba');
+    await cli.getByLabel('Motivo de la devolución').fill('No asistiré a la prueba');
     await cli.getByRole('button',{name:'Solicitar reembolso'}).click();
     await expect(cli.getByRole('alert')).toContainText('Venció el plazo');
     await db.evento.update({where:{id:evento()},data:{estado:'CANCELADO'}});
     await cli.getByRole('button',{name:'Solicitar reembolso'}).click();
-    await expect(cli.getByText('Solicitud registrada.')).toBeVisible();
+    await expect(cli.getByText(/Solicitud registrada/)).toBeVisible();
     const admin=await browser.newPage({storageState:sesion('admin')});
     admin.on('dialog',d=>d.accept());
     await admin.goto('/admin/reembolsos');
     const fila=admin.locator('article').filter({hasText:entrada.codigo});
-    await fila.getByRole('button',{name:'Aprobar',exact:true}).click();
-    await fila.getByRole('button',{name:'Registrar pago en efectivo'}).click();
+    await fila.getByRole('button',{name:'Aprobar e invalidar entrada'}).click();
+    await fila.getByLabel('Foto del efectivo entregado').setInputFiles('../frontend/src/assets/EventixLogo.png');
+    await fila.getByRole('button',{name:'Registrar entrega de efectivo'}).click();
     await expect(fila).toContainText('Pagado en efectivo');
     expect((await db.entrada.findUniqueOrThrow({where:{id:entrada.id}})).estado).toBe('REEMBOLSADA');
     await cli.close();await admin.close();
@@ -137,28 +140,32 @@ test('HU-018 supervisor consulta sus ingresos y salidas', async ({browser,reques
   const entrada=await db.entrada.findFirstOrThrow({where:{eventoId:evento(),titularId:esc().usuarios.cliente}});
   const fecha=await db.fechaEvento.findFirstOrThrow({where:{eventoId:evento()}});
   await db.accesoEvento.createMany({data:['INGRESO','SALIDA'].map(tipo=>({eventoId:evento(),entradaId:entrada.id,fechaId:fecha.id,tipo:tipo as 'INGRESO'|'SALIDA',encargadoId:supervisor}))});
-  const login=await request.post('http://127.0.0.1:3000/api/auth/login',{data:{email:'acceso-qa.'+sufijo+DOMINIO,password:clave}});
+  const login=await request.post(API_URL+'/auth/login',{data:{email:'acceso-qa.'+sufijo+DOMINIO,password:clave}});
   expect(login.ok()).toBe(true);
   const data=await login.json();
   const page=await browser.newPage();
   await page.addInitScript(({accessToken,user})=>{localStorage.setItem('eventix_token',accessToken);localStorage.setItem('eventix_user',JSON.stringify(user));},data);
   await page.goto('/supervisor/historial-accesos');
   await page.getByLabel('Fecha').selectOption(fecha.id);
-  await expect(page.getByRole('cell',{name:'INGRESO',exact:true})).toBeVisible();
-  await expect(page.getByRole('cell',{name:'SALIDA',exact:true})).toBeVisible();
+  await expect(page.getByRole('status').getByText('Ingreso',{exact:true})).toBeVisible();
+  await expect(page.getByRole('status').getByText('Salida',{exact:true})).toBeVisible();
   await page.close();
 });
 test('HU-030 encargado adjunta foto después de devolver puntos', async ({browser})=>{
+  await db.saldoEvento.update({
+    where: { usuarioId_eventoId: { usuarioId: esc().usuarios.cliente, eventoId: evento() } },
+    data: { saldo: 30 },
+  });
   const page=await browser.newPage({storageState:sesion('devoluciones')});
   await page.goto('/devoluciones');
   await page.getByRole('button',{name:/Escanear Manilla/}).click();
   await page.locator('#codigo-manual').fill(esc().codigos.manilla);
   await page.getByRole('button',{name:'Buscar'}).click();
-  await expect(page.getByRole('heading',{name:'Últimos movimientos del evento'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Últimos movimientos',exact:true})).toBeVisible();
   await page.getByRole('checkbox',{name:/Comparé la foto/}).check();
   await page.getByRole('button',{name:'Devolver Saldo'}).click();
   await page.getByRole('button',{name:'Confirmar Devolución'}).click();
-  await expect(page.getByText('Devolución Exitosa')).toBeVisible();
+  await expect(page.getByText('Devolución exitosa')).toBeVisible();
   const tx=await db.transaccionSaldo.findFirstOrThrow({where:{eventoId:evento(),tipo:'DEVOLUCION',saldoResultante:0},orderBy:{createdAt:'desc'}});
   try {
     await page.locator('input[name=foto]').setInputFiles({name:'comprobante-qa.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/yJ0AAAAASUVORK5CYII=','base64')});
@@ -167,7 +174,7 @@ test('HU-030 encargado adjunta foto después de devolver puntos', async ({browse
     expect((await db.transaccionSaldo.findUniqueOrThrow({where:{id:tx.id}})).evidenciaUrl).toBeTruthy();
   }finally{
     const {evidenciaUrl}=await db.transaccionSaldo.findUniqueOrThrow({where:{id:tx.id}});
-    if (evidenciaUrl) {
+    if (evidenciaUrl && process.env.E2E_MOCK_STORAGE !== 'true') {
       const {v2:cloud}=require('cloudinary');
       cloud.config({cloud_name:process.env.CLOUDINARY_CLOUD_NAME,api_key:process.env.CLOUDINARY_API_KEY,api_secret:process.env.CLOUDINARY_API_SECRET});
       const id=new URL(evidenciaUrl).pathname.replace(/^.*\/upload\/(?:v\d+\/)?/,'').replace(/\.\w+$/,'');
@@ -176,26 +183,37 @@ test('HU-030 encargado adjunta foto después de devolver puntos', async ({browse
     await page.close();
   }
 });
-test('HU-049 el encargado registra la entrega en efectivo al titular', async ({browser})=>{
+test('HU-049 el encargado registra la entrega en efectivo al titular', async ({browser,request})=>{
   const negocio=esc().negocioId;
-  const titular=await db.negocio.findUniqueOrThrow({where:{id:negocio}});
   const documento='QA'+String(Date.now());
-  await db.usuario.update({where:{id:titular.duenoId},data:{documento}});
+  const estado = JSON.parse(readFileSync(sesion('jefe'), 'utf8'));
+  const token = estado.origins[0].localStorage.find(({ name }: { name: string }) => name === 'eventix_token').value;
+  const identidad = await request.post(API_URL + '/users/me/identidad', {
+    headers: { Authorization: `Bearer ${token}` },
+    data: { documentType: 'CI', documentCountry: 'BO', documentNumber: documento, consentimiento: true },
+  });
+  expect(identidad.ok()).toBe(true);
   const operador=await db.usuario.findUniqueOrThrow({where:{email:leerDatos().emails.devoluciones}});
-  await db.staffEvento.create({data:{usuarioId:operador.id,eventoId:leerDatos().eventoFinalizado,role:'DEVOLUCIONES'}});
+  const asignacion = { usuarioId: operador.id, eventoId: leerDatos().eventoFinalizado, role: 'DEVOLUCIONES' as const };
+  await db.staffEvento.upsert({
+    where: { usuarioId_eventoId_role: asignacion },
+    create: asignacion,
+    update: { activo: true },
+  });
   const r=await db.retiroGanancias.create({data:{negocioId:negocio,monto:30,estado:'APROBADO'}});
   const page=await browser.newPage({storageState:sesion('devoluciones')});
   try {
     await page.goto('/devoluciones/retiros');
     await page.getByLabel('Código de retiro').fill(r.id);
     await page.getByRole('button',{name:'Consultar retiro'}).click();
+    await page.getByRole('button',{name:'Registrar pago',exact:true}).click();
     await page.getByLabel('Documento del titular presente').fill(documento);
     await page.locator('#evidencia-retiro').setInputFiles('../frontend/src/assets/EventixLogo.png');
     await page.getByRole('button',{name:'Marcar como pagado'}).click();
     await expect.poll(async ()=>(await db.retiroGanancias.findUniqueOrThrow({where:{id:r.id}})).estado,{timeout:20000}).toBe('PAGADO');
   }finally{
     const comprobante=await db.retiroGanancias.findUniqueOrThrow({where:{id:r.id}});
-    if(comprobante.evidenciaUrl){
+    if(comprobante.evidenciaUrl && process.env.E2E_MOCK_STORAGE !== 'true'){
       const {v2:cloud}=require('cloudinary');
       cloud.config({cloud_name:process.env.CLOUDINARY_CLOUD_NAME,api_key:process.env.CLOUDINARY_API_KEY,api_secret:process.env.CLOUDINARY_API_SECRET});
       const id=new URL(comprobante.evidenciaUrl).pathname.replace(/^.*\/upload\/(?:v\d+\/)?/,'').replace(/\.\w+$/,'');
@@ -225,14 +243,12 @@ test('HU-018 supervisor conserva el historial de un evento finalizado',async({br
   const supervisor=await crearUsuario(db,'acceso-finalizado-qa',sufijo,['ENCARGADO_ACCESO']);
   await asignarClave(db,[supervisor],clave);
   await db.staffEvento.create({data:{eventoId:eventoFinalizado,usuarioId:supervisor,role:'ENCARGADO_ACCESO'}});
-  const login=await request.post('http://127.0.0.1:3000/api/auth/login',{data:{email:'acceso-finalizado-qa.'+sufijo+DOMINIO,password:clave}});
+  const login=await request.post(API_URL+'/auth/login',{data:{email:'acceso-finalizado-qa.'+sufijo+DOMINIO,password:clave}});
   expect(login.ok()).toBe(true);
   const data=await login.json();
   const page=await browser.newPage({viewport:{width:390,height:844}});
   await page.addInitScript(({accessToken,user})=>{localStorage.setItem('eventix_token',accessToken);localStorage.setItem('eventix_user',JSON.stringify(user));},data);
-  await page.goto('/supervisor');
-  await page.getByRole('button',{name:'Menú',exact:true}).click();
-  await page.getByRole('link',{name:'Mi historial de accesos'}).click();
+  await page.goto('/supervisor/historial-accesos');
   await expect(page.getByRole('option',{name:/Feria finalizada e2e/})).toBeAttached({timeout:8000});
   await page.close();
 });
@@ -255,7 +271,7 @@ test('móvil: nuevas pantallas del Sprint 3 caben a 390 px',async({browser})=>{
 test('HU-036 bloquea otro organizador y HU-039 exporta ambos tipos de venta con montos correctos',async({browser,request})=>{
   const {sufijo,clave}=leerDatos();
   const {DOMINIO}=require('../integracion/helpers/limpieza');
-  const login=await request.post('http://127.0.0.1:3000/api/auth/login',{data:{email:'organizador2.'+sufijo+DOMINIO,password:clave}});
+  const login=await request.post(API_URL+'/auth/login',{data:{email:'organizador2.'+sufijo+DOMINIO,password:clave}});
   expect(login.ok()).toBe(true);
   const ajeno=await browser.newPage();
   await ajeno.addInitScript(({accessToken,user})=>{localStorage.setItem('eventix_token',accessToken);localStorage.setItem('eventix_user',JSON.stringify(user));},await login.json());

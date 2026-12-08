@@ -62,7 +62,7 @@ test.describe('Login del encargado de devoluciones', () => {
     await page.locator('input[type=password]').fill(datos.clave);
     await page.locator('button[type=submit]').click();
     await expect(page).toHaveURL(/\/devoluciones$/);
-    await expect(page.getByRole('link', { name: 'Devolver saldo' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Devolver', exact: true })).toBeVisible();
   });
 });
 
@@ -95,8 +95,8 @@ test.describe.serial('Módulo A de punta a punta', () => {
       await expect(page.getByText(/no se puede deshacer/)).toBeVisible();
       await page.getByRole('button', { name: /Confirmar Devolución/ }).click();
 
-      await expect(page.getByText('Devolución Exitosa')).toBeVisible();
-      await expect(page.getByText(/TX-[0-9A-Z]{8}/)).toBeVisible();
+      await expect(page.getByText('Devolución exitosa')).toBeVisible();
+      await expect(page.getByRole('status').getByText(/^TX-[0-9A-Z]{8}$/)).toBeVisible();
       await expect(page.getByText('Saldo después').locator('xpath=following-sibling::dd[1]')).toHaveText(/Bs\s*0/);
       expect(errores).toEqual([]);
     });
@@ -124,8 +124,10 @@ test.describe.serial('Módulo A de punta a punta', () => {
     test('ve su saldo en cero y la devolución en sus movimientos', async ({ page }) => {
       const errores = vigilarErrores(page);
       await page.goto('/mi-manilla');
-      const tarjeta = page.locator('li').filter({ hasText: /\[PRUEBA-AUTO\] Feria abierta/ });
-      await expect(tarjeta.getByText(/Bs\s*0(,00)?/).first()).toBeVisible();
+      const tarjeta = page.getByRole('article').filter({
+        has: page.getByRole('heading', { name: /\[PRUEBA-AUTO\] Feria abierta/ }),
+      });
+      await expect(tarjeta.getByText(/^Bs\s*0(,00)?$/)).toBeVisible();
 
       await page.goto(`/mi-manilla/movimientos?evento=${datos.escenario.eventos.abierto}`);
       await expect(page.getByText('Devolución en efectivo').first()).toBeVisible();

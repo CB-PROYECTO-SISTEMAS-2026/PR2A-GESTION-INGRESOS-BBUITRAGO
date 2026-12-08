@@ -92,8 +92,8 @@ test.describe.serial('Módulo D de punta a punta', () => {
       await expect(page.getByText(/en efectivo/)).toBeVisible();
       await page.getByRole('button', { name: /Confirmar Recarga/ }).click();
 
-      await expect(page.getByText('Recarga Exitosa')).toBeVisible();
-      await expect(page.getByText(/TX-[0-9A-Z]{8}/)).toBeVisible();
+      await expect(page.getByText('Recarga exitosa')).toBeVisible();
+      await expect(page.getByRole('status').getByText(/^TX-[0-9A-Z]{8}$/)).toBeVisible();
       const nuevo = aNumero(
         (await page.getByText('Nuevo saldo').locator('xpath=following-sibling::p[1]').textContent()) ?? '',
       );
@@ -123,15 +123,16 @@ test.describe.serial('Módulo D de punta a punta', () => {
 
     test('ve su saldo en "Mi Manilla" y la recarga en sus movimientos', async ({ page }) => {
       const errores = vigilarErrores(page);
-      await page.goto('/');
-      await page.getByRole('link', { name: 'Mi Manilla' }).first().click();
+      await page.goto('/mi-manilla');
       await expect(page.getByRole('heading', { name: 'Mis saldos' })).toBeVisible();
 
-      const tarjeta = page.locator('li').filter({ hasText: /\[PRUEBA-AUTO\] Feria abierta/ });
+      const tarjeta = page.getByRole('article').filter({
+        has: page.getByRole('heading', { name: /\[PRUEBA-AUTO\] Feria abierta/ }),
+      });
       await expect(tarjeta.getByText('En curso')).toBeVisible();
       await tarjeta.getByRole('link', { name: 'Ver movimientos' }).click();
 
-      await expect(page.getByRole('heading', { name: 'Historial de Transacciones' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Movimientos', exact: true })).toBeVisible();
       await expect(page.getByText('Recarga en efectivo').first()).toBeVisible();
       await page.getByRole('button', { name: 'Recarga', exact: true }).click();
       await expect(page.getByText('Recarga en efectivo').first()).toBeVisible();
@@ -164,7 +165,7 @@ test.describe.serial('Módulo D de punta a punta', () => {
 
       await page.getByLabel('Motivo *').fill('Prueba e2e: monto equivocado');
       await page.getByRole('button', { name: 'Anular recarga' }).click();
-      await expect(page.getByText(/anulada\. Nuevo saldo del cliente/)).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Notificaciones' }).getByText(/anulada\. Nuevo saldo del cliente/)).toBeVisible();
 
       await page.getByRole('tab', { name: 'Anuladas' }).click();
       await expect(page.getByText('Prueba e2e: monto equivocado', { exact: false }).first()).toBeVisible();

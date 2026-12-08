@@ -76,7 +76,7 @@ test.describe.serial('Panel del dueño (escritorio)', () => {
     await page.getByRole('button', { name: 'Solicitar retiro' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Solicitar retiro' }).click();
 
-    await expect(page.getByText('Solicitud de retiro enviada')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Notificaciones' }).getByText('Solicitud de retiro enviada')).toBeVisible();
     await expect(page.getByText('SOLICITADO', { exact: true })).toBeVisible();
     await expect(disponible).toContainText('Bs 0');
   });
